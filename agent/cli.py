@@ -2,31 +2,12 @@
 import sys
 from pathlib import Path
 
-from agent.action_tools import create_branch
 from agent.llm import Model
 from agent.loop import run_turn
-from agent.status_tools import git, git_status
+from agent.status_tools import git
+from agent.tools import TOOLS
 
 KEY_FILE = Path.home() / ".config" / "github-agent" / "env"
-
-TOOLS = {
-    "git_status": {
-        "description": "Show the current branch and the changed files.",
-        "parameters": {"type": "object", "properties": {}},
-        "question": None,
-        "run": git_status,
-    },
-    "create_branch": {
-        "description": "Create a new git branch and switch to it.",
-        "parameters": {
-            "type": "object",
-            "properties": {"name": {"type": "string", "description": "Branch name"}},
-            "required": ["name"],
-        },
-        "question": lambda args: f'Create branch "{args.get("name")}"?',
-        "run": create_branch,
-    },
-}
 
 
 def load_key():

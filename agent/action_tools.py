@@ -1,6 +1,27 @@
-"""Tools that change something."""
+"""Tools that change something, and the question asked before each one."""
+import re
+import subprocess
+
 from agent.safety import result
 from agent.status_tools import git
+
+
+def must(repo, *args):
+    done = git(repo, *args)
+    if not done["ok"]:
+        raise ValueError(done["output"])
+    return done["output"]
+
+
+def hide_login(text):
+    """Remove a username or token written inside a web address."""
+    return re.sub(r"(https?://)[^/\s]+@", r"\1", text)
+
+
+# Branch
+
+def create_branch_question(repo, args):
+    return f'Create branch "{args["name"]}"?'
 
 
 def create_branch(repo, name):
@@ -8,3 +29,67 @@ def create_branch(repo, name):
         return result(False, f'"{name}" is not a valid branch name.')
     done = git(repo, "switch", "-c", name)
     return result(done["ok"], done["output"])
+
+
+# Commit
+
+def changed_files(repo):
+    # Read git directly: the output must not be trimmed or cut.
+    # -z separates entries with a null character, so odd file names stay intact.
+    output = subprocess.run(
+        ["git", "-C", str(repo), "status", "--porcelain", "-z", "--untracked-files=all"],
+        capture_output=True, text=True, errors="replace", check=True, timeout=60,
+    ).stdout
+    entries = iter(output.split("\0"))
+    files = set()
+    for entry in entries:
+        if not entry:
+            continue
+        code, path = entry[:2], entry[3:]
+        files.add(path)
+        if "R" in code or "C" in code:  # a rename lists the old name next
+            files.add(next(entries))
+    return files
+
+
+def check_files(repo, files):
+    if not files:
+        raise ValueError("No files were given.")
+    unknown = [name for name in files if name not in changed_files(repo)]
+    if unknown:
+        raise ValueError(f"These are not changed files: {', '.join(unknown)}")
+
+
+def commit_question(repo, args):
+    check_files(repo, args["files"])
+    listed = "\n".join(f"  {name}" for name in args["files"])
+    return f'\nFiles:\n{listed}\nMessage: {args["message"]}\nCommit?'
+
+
+def commit(repo, files, message):
+    check_files(repo, files)
+    # --literal-pathspecs: treat each name as a file name, not a pattern.
+    must(repo, "--literal-pathspecs", "add", "--", *files)
+    done = git(repo, "--literal-pathspecs", "commit", "-m", message, "--", *files)
+    return result(done["ok"], done["output"])
+
+
+# Push
+
+def current_branch(repo):
+    return must(repo, "symbolic-ref", "--short", "HEAD")
+
+
+def push_question(repo, args):
+    branch = current_branch(repo)
+    address = hide_login(must(repo, "remote", "get-url", "--push", "origin"))
+    commits = must(repo, "log", "--oneline", "HEAD", "--not", "--remotes=origin")
+    text = f"\nBranch: {branch}\nTo: {address}\nNew commits:\n{commits or '  none'}\n"
+    if branch in ("main", "master"):
+        text += f"Warning: you are pushing straight to {branch}.\n"
+    return text + "Push?"
+
+
+def push(repo):
+    done = git(repo, "push", "-u", "origin", current_branch(repo))
+    return result(done["ok"], hide_login(done["output"]))

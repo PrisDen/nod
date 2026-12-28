@@ -1,0 +1,47 @@
+"""The list of tools the model is allowed to ask for."""
+from agent import action_tools as actions
+from agent.status_tools import git_status
+
+NO_INPUT = {"type": "object", "properties": {}}
+
+TOOLS = {
+    "git_status": {
+        "description": "Show the current branch and the changed files.",
+        "parameters": NO_INPUT,
+        "question": None,
+        "run": git_status,
+    },
+    "create_branch": {
+        "description": "Create a new git branch and switch to it.",
+        "parameters": {
+            "type": "object",
+            "properties": {"name": {"type": "string", "description": "Branch name"}},
+            "required": ["name"],
+        },
+        "question": actions.create_branch_question,
+        "run": actions.create_branch,
+    },
+    "commit": {
+        "description": "Commit the listed changed files. Call git_status first.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "files": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "Exact file paths from git_status, not folders",
+                },
+                "message": {"type": "string", "description": "Short English commit message"},
+            },
+            "required": ["files", "message"],
+        },
+        "question": actions.commit_question,
+        "run": actions.commit,
+    },
+    "push": {
+        "description": "Push the current branch to origin.",
+        "parameters": NO_INPUT,
+        "question": actions.push_question,
+        "run": actions.push,
+    },
+}

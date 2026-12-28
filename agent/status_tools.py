@@ -14,4 +14,4 @@ def git(repo, *args):
 
 
 def git_status(repo):
-    return git(repo, "status", "--short", "--branch")
+    return git(repo, "status", "--short", "--branch", "--untracked-files=all")
