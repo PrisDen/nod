@@ -1,5 +1,6 @@
 """The list of tools the model is allowed to ask for."""
 from agent import action_tools as actions
+from agent.checks import run_checks
 from agent.status_tools import git_status
 
 NO_INPUT = {"type": "object", "properties": {}}
@@ -10,6 +11,12 @@ TOOLS = {
         "parameters": NO_INPUT,
         "question": None,
         "run": git_status,
+    },
+    "run_checks": {
+        "description": "Check for passwords, lint and tests. Use when asked if code is ready or tested.",
+        "parameters": NO_INPUT,
+        "question": None,
+        "run": run_checks,
     },
     "create_branch": {
         "description": "Create a new git branch and switch to it.",

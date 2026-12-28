@@ -2,6 +2,7 @@
 import re
 import subprocess
 
+from agent.checks import check_all
 from agent.safety import result
 from agent.status_tools import git
 
@@ -83,10 +84,15 @@ def current_branch(repo):
 def push_question(repo, args):
     branch = current_branch(repo)
     address = hide_login(must(repo, "remote", "get-url", "--push", "origin"))
+    report = check_all(repo)
+    if report["passwords_found"]:
+        raise ValueError("Push blocked: a password or key was found. See the list on screen.")
     commits = must(repo, "log", "--oneline", "HEAD", "--not", "--remotes=origin")
     text = f"\nBranch: {branch}\nTo: {address}\nNew commits:\n{commits or '  none'}\n"
     if branch in ("main", "master"):
         text += f"Warning: you are pushing straight to {branch}.\n"
+    if report["verdict"] != "READY":
+        text += f"Warning: the checks say {report['verdict']}.\n"
     return text + "Push?"
 
 
