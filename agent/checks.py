@@ -27,7 +27,7 @@ def run(repo, command, timeout=60):
     env = {k: v for k, v in os.environ.items() if k not in ("GEMINI_API_KEY", "GOOGLE_API_KEY")}
     env["PYTHONDONTWRITEBYTECODE"] = "1"  # do not leave new files in the project
     return subprocess.run(
-        command, cwd=repo, env=env, capture_output=True,
+        command, check=False, cwd=repo, env=env, capture_output=True,
         text=True, errors="replace", timeout=timeout,
     )
 

@@ -94,7 +94,7 @@ def chat(path):
         history = model.snapshot()
         try:
             print(f"\nNod: {run_turn(model, TOOLS, repo, message)}")
-        except Exception as error:  # forget the half-finished turn, keep running
+        except Exception as error:  # noqa: BLE001 - forget the half-finished turn, keep running
             model.restore(history)
             print(f"\nSomething went wrong: {error}")
 

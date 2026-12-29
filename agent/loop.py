@@ -10,11 +10,10 @@ def run_tool(tools, repo, call):
         return {"ok": False, "output": f"Unknown tool: {call.name}"}
     args = call.args or {}
     try:
-        if tool["question"]:
-            if not approve(tool["question"](repo, args)):
-                return {"ok": False, "output": "Declined at the (y/n) prompt. Stop here."}
+        if tool["question"] and not approve(tool["question"](repo, args)):
+            return {"ok": False, "output": "Declined at the (y/n) prompt. Stop here."}
         result = tool["run"](repo, **args)
-    except Exception as error:  # bad input from the model, git missing, etc.
+    except Exception as error:  # noqa: BLE001 - bad input from the model, git missing, etc.
         result = {"ok": False, "output": str(error)}
     if tool["question"] and not tool.get("quiet"):  # show the real outcome of every action
         print(result["output"])
