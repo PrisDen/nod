@@ -4,7 +4,7 @@ import re
 import subprocess
 
 from agent.checks import check_all
-from agent.message import suggest
+from agent.message import add_prefix, suggest
 from agent.safety import result
 from agent.status_tools import git
 
@@ -65,8 +65,11 @@ def check_files(repo, files):
 
 def commit_question(repo, args):
     check_files(repo, args["files"])
+    exact = args.pop("exact", False)  # you typed the message yourself
     if not args.get("message"):
         args["message"] = suggest(repo, args["files"])
+    if not exact:
+        args["message"] = add_prefix(args["message"], args["files"])
     listed = "\n".join(f"  {name}" for name in args["files"])
     return f'\nFiles:\n{listed}\nMessage: {args["message"]}\nCommit?'
 

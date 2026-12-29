@@ -54,6 +54,8 @@ def run_command(command, values):
         raise SystemExit(USAGE)
     repo = find_project(Path("."))
     args = {value_name: values[0]} if values else {}
+    if command == "commit" and values:
+        args["exact"] = True  # use your words as they are
     if command == "commit":
         args["files"] = sorted(changed_files(repo))
         if not args["files"]:

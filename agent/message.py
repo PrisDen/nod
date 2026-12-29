@@ -1,6 +1,7 @@
 """Writes a commit message from names and comments. The code itself is not sent."""
 import ast
 import io
+import re
 import tokenize
 
 from agent.checks import is_env_file, run, secret_kinds
@@ -77,6 +78,28 @@ def describe(repo, name):
             shown = ["[hidden]" if secret_kinds(item) else item[:120] for item in items]
             lines.append(f"  {label}: {'; '.join(shown[:MAX_ITEMS])}")
     return lines
+
+
+def kind(name):
+    """test, docs or chore when the file name alone makes it certain, else None."""
+    base = name.rsplit("/", 1)[-1]
+    folders = name.split("/")[:-1]
+    if base.endswith(".py") and (base.startswith("test_") or base.endswith("_test.py")
+                                 or base == "conftest.py" or "tests" in folders):
+        return "test"
+    if base.startswith(("README", "CHANGELOG", "LICENSE")) or "docs" in folders:
+        return "docs"
+    if base in ("pyproject.toml", "uv.lock", "requirements.txt", ".gitignore", ".python-version"):
+        return "chore"
+    return None
+
+
+def add_prefix(message, files):
+    """Adds "test: " and so on, only if every file is of that one kind."""
+    kinds = {kind(name) for name in files}
+    if len(kinds) != 1 or None in kinds or re.match(r"\w+(\([^)]*\))?!?:", message):
+        return message
+    return f"{kinds.pop()}: {message}"[:72]
 
 
 def suggest(repo, files):
