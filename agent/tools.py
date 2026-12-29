@@ -63,6 +63,12 @@ TOOLS = {
         "question": actions.connect_question,
         "run": actions.connect,
     },
+    "pull": {
+        "description": "Get new commits from GitHub and put local commits on top.",
+        "parameters": NO_INPUT,
+        "question": actions.pull_question,
+        "run": actions.pull,
+    },
     "push": {
         "description": "Push the current branch to origin.",
         "parameters": NO_INPUT,

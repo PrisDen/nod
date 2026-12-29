@@ -19,6 +19,7 @@ USAGE = """Usage:
   nod commit "message"   the same, with your own message
   nod branch <name>      create a branch and switch to it
   nod connect <link>     connect this folder to a GitHub repository
+  nod pull               get new commits from GitHub
   nod push               run the checks, then push"""
 
 # command: (tool it runs, name of the value typed after it)
@@ -27,6 +28,7 @@ COMMANDS = {
     "check": ("run_checks", None),
     "commit": ("commit", "message"),
     "branch": ("create_branch", "name"),
+    "pull": ("pull", None),
     "push": ("push", None),
 }
 
