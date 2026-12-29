@@ -1,8 +1,10 @@
 """Tools that change something, and the question asked before each one."""
+import os
 import re
 import subprocess
 
 from agent.checks import check_all
+from agent.message import suggest
 from agent.safety import result
 from agent.status_tools import git
 
@@ -63,14 +65,20 @@ def check_files(repo, files):
 
 def commit_question(repo, args):
     check_files(repo, args["files"])
+    if not args.get("message"):
+        args["message"] = suggest(repo, args["files"])
     listed = "\n".join(f"  {name}" for name in args["files"])
     return f'\nFiles:\n{listed}\nMessage: {args["message"]}\nCommit?'
 
 
 def commit(repo, files, message):
     check_files(repo, files)
-    # --literal-pathspecs: treat each name as a file name, not a pattern.
-    must(repo, "--literal-pathspecs", "add", "--", *files)
+    # Skip names already removed by git mv or git rm: "git add" fails on them.
+    present = [name for name in files
+               if os.path.lexists(repo / name)
+               or must(repo, "--literal-pathspecs", "ls-files", "--", name)]
+    if present:
+        must(repo, "--literal-pathspecs", "add", "--", *present)
     done = git(repo, "--literal-pathspecs", "commit", "-m", message, "--", *files)
     return result(done["ok"], done["output"])
 
@@ -89,7 +97,7 @@ def push_question(repo, args):
         raise ValueError("Push blocked: a password or key was found. See the list on screen.")
     commits = must(repo, "log", "--oneline", "HEAD", "--not", "--remotes=origin")
     text = f"\nBranch: {branch}\nTo: {address}\nNew commits:\n{commits or '  none'}\n"
-    if branch in ("main", "master"):
+    if branch in ("main", "master", "develop"):
         text += f"Warning: you are pushing straight to {branch}.\n"
     if report["verdict"] != "READY":
         text += f"Warning: the checks say {report['verdict']}.\n"
