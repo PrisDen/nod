@@ -53,6 +53,16 @@ TOOLS = {
         "question": actions.commit_question,
         "run": actions.commit,
     },
+    "connect": {
+        "description": "Connect this folder to a GitHub repository as origin.",
+        "parameters": {
+            "type": "object",
+            "properties": {"url": {"type": "string", "description": "The link the user gave"}},
+            "required": ["url"],
+        },
+        "question": actions.connect_question,
+        "run": actions.connect,
+    },
     "push": {
         "description": "Push the current branch to origin.",
         "parameters": NO_INPUT,

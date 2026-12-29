@@ -85,6 +85,26 @@ def commit(repo, files, message):
     done = git(repo, "--literal-pathspecs", "commit", "-m", message, "--", *files)
     return result(done["ok"], done["output"])
 
+# Connect
+
+GITHUB_LINK = re.compile(
+    r"(https://github\.com/|git@github\.com:)[A-Za-z0-9-]+/[A-Za-z0-9._-]+?(\.git)?/?"
+)
+
+
+def connect_question(repo, args):
+    url = args["url"].strip()
+    if not GITHUB_LINK.fullmatch(url):
+        raise ValueError("Use a GitHub link like https://github.com/name/project")
+    if "origin" in must(repo, "remote").split():
+        current = hide_login(must(repo, "remote", "get-url", "origin"))
+        raise ValueError(f"This folder is already connected to {current}. Nothing was changed.")
+    return f"\nConnect this folder to {url}?"
+
+
+def connect(repo, url):
+    done = git(repo, "remote", "add", "origin", url.strip())
+    return result(done["ok"], done["output"] or f"Connected to {url.strip()}")
 
 # Push
 
@@ -94,6 +114,8 @@ def current_branch(repo):
 
 def push_question(repo, args):
     branch = current_branch(repo)
+    if "origin" not in must(repo, "remote").split():
+        raise ValueError("Not connected to GitHub yet. Use: nod connect <repository link>")
     address = hide_login(must(repo, "remote", "get-url", "--push", "origin"))
     report = check_all(repo)
     if report["passwords_found"]:

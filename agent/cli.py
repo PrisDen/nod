@@ -18,6 +18,7 @@ USAGE = """Usage:
   nod commit             commit all changed files, message written for you
   nod commit "message"   the same, with your own message
   nod branch <name>      create a branch and switch to it
+  nod connect <link>     connect this folder to a GitHub repository
   nod push               run the checks, then push"""
 
 # command: (tool it runs, name of the value typed after it)
