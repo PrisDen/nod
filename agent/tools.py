@@ -1,6 +1,7 @@
 """The list of tools the model is allowed to ask for."""
 from agent import action_tools as actions
 from agent.checks import run_checks
+from agent.explain import explain_failure, explain_question
 from agent.status_tools import git_status
 
 NO_INPUT = {"type": "object", "properties": {}}
@@ -17,6 +18,13 @@ TOOLS = {
         "parameters": NO_INPUT,
         "question": None,
         "run": run_checks,
+    },
+    "explain_failure": {
+        "description": "Get the error and nearby lines for the last failed lint or tests.",
+        "parameters": NO_INPUT,
+        "question": explain_question,
+        "run": explain_failure,
+        "quiet": True,
     },
     "create_branch": {
         "description": "Create a new git branch and switch to it.",

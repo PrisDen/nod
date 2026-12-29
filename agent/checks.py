@@ -1,8 +1,12 @@
 """Password scan, lint and tests. Details stay on your screen; the model gets a summary."""
+import json
 import os
 import re
 import subprocess
 import sys
+import tempfile
+from pathlib import Path
+from xml.etree import ElementTree
 
 from agent.safety import approve, result
 
@@ -16,6 +20,8 @@ SECRET_PATTERNS = {
     "password or secret": r"""(?i)(password|passwd|secret|api_?key|token)\w*["']?\s*[:=]\s*["'][^"'\s]{8,}["']""",
 }
 
+# Failures from the last check, as (file, line, message). Not sent anywhere by itself.
+PROBLEMS = []
 
 def run(repo, command, timeout=60):
     env = {k: v for k, v in os.environ.items() if k not in ("GEMINI_API_KEY", "GOOGLE_API_KEY")}
@@ -104,11 +110,22 @@ def lint(repo):
     python = python_with(repo, "ruff")
     if not python:
         return "not checked (ruff is not installed)"
-    done = run(repo, [python, "-m", "ruff", "check", "--no-cache", "."], timeout=120)
+    command = [python, "-m", "ruff", "check", "--no-cache", "."]
+    done = run(repo, command, timeout=120)
     if done.returncode == 0:
         return "passed"
     show("ruff", done)
+    remember_lint(run(repo, [*command, "--output-format=json"], timeout=120).stdout)
     return "failed"
+
+
+def remember_lint(output):
+    try:
+        for item in json.loads(output):
+            message = f"{item['code']}: {item['message']}"
+            PROBLEMS.append((item["filename"], item["location"]["row"], message))
+    except (ValueError, KeyError, TypeError):
+        pass  # no explanation is available, the check still counts as failed
 
 
 def tests(repo):
@@ -119,19 +136,39 @@ def tests(repo):
         return "not checked (pytest is not installed)"
     if not approve(f"\nRun tests? Command: {python} -m pytest"):
         return "not checked (you said no)"
-    try:
-        done = run(repo, [python, "-m", "pytest", "-q", "-p", "no:cacheprovider"], timeout=300)
-    except subprocess.TimeoutExpired:
-        return "failed (stopped after 5 minutes)"
-    if done.returncode == 5:
-        return "not checked (pytest found no tests)"
-    show("pytest", done)
-    return "passed" if done.returncode == 0 else "failed"
+    with tempfile.TemporaryDirectory() as folder:
+        report = Path(folder) / "report.xml"
+        try:
+            done = run(repo, [python, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+                              f"--junit-xml={report}"], timeout=300)
+        except subprocess.TimeoutExpired:
+            return "failed (stopped after 5 minutes)"
+        if done.returncode == 5:
+            return "not checked (pytest found no tests)"
+        show("pytest", done)
+        if done.returncode == 0:
+            return "passed"
+        if report.exists():
+            remember_tests(report)
+    return "failed"
+
+
+def remember_tests(report):
+    for case in ElementTree.parse(report).iter("testcase"):
+        for problem in [*case.findall("failure"), *case.findall("error")]:
+            text = problem.text or ""
+            places = re.findall(r"^([^\s:][^:\n]*\.py):(\d+):", text, re.MULTILINE)
+            places += re.findall(r'File "([^"]+\.py)", line (\d+)', text)
+            if places:
+                path, line = places[-1]
+                message = f"{case.get('name')}: {problem.get('message', '')}"
+                PROBLEMS.insert(0, (path, int(line), message))  # tests are explained first
 
 
 # All together
 
 def check_all(repo):
+    PROBLEMS.clear()
     secrets = scan_secrets(repo)
     uncommitted = bool(run(repo, ["git", "status", "--porcelain"]).stdout.strip())
     report = {"lint": lint(repo), "tests": tests(repo)}

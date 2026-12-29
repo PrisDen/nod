@@ -16,10 +16,9 @@ def run_tool(tools, repo, call):
         result = tool["run"](repo, **args)
     except Exception as error:  # bad input from the model, git missing, etc.
         result = {"ok": False, "output": str(error)}
-    if tool["question"]:  # show the real outcome of every action
+    if tool["question"] and not tool.get("quiet"):  # show the real outcome of every action
         print(result["output"])
     return result
-
 
 def run_turn(model, tools, repo, message):
     text, calls = model.send(message)
