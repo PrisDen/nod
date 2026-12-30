@@ -23,8 +23,11 @@ SECRET_PATTERNS = {
 # Failures from the last check, as (file, line, message). Not sent anywhere by itself.
 PROBLEMS = []
 
+API_KEYS = ("GEMINI_API_KEY", "GOOGLE_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY")
+
+
 def run(repo, command, timeout=60):
-    env = {k: v for k, v in os.environ.items() if k not in ("GEMINI_API_KEY", "GOOGLE_API_KEY")}
+    env = {k: v for k, v in os.environ.items() if k not in API_KEYS}
     env["PYTHONDONTWRITEBYTECODE"] = "1"  # do not leave new files in the project
     return subprocess.run(
         command, check=False, cwd=repo, env=env, capture_output=True,

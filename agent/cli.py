@@ -8,8 +8,6 @@ from agent.loop import run_tool, run_turn
 from agent.status_tools import git
 from agent.tools import TOOLS
 
-KEY_FILE = Path.home() / ".config" / "github-agent" / "env"
-
 USAGE = """Usage:
   nod                    chat in this folder
   nod <folder>           chat in that folder
@@ -28,19 +26,10 @@ COMMANDS = {
     "check": ("run_checks", None),
     "commit": ("commit", "message"),
     "branch": ("create_branch", "name"),
+    "connect": ("connect", "url"),
     "pull": ("pull", None),
     "push": ("push", None),
 }
-
-
-def load_key():
-    if not KEY_FILE.exists():
-        raise SystemExit(f"No key file found at {KEY_FILE}")
-    for line in KEY_FILE.read_text(encoding="utf-8").splitlines():
-        name, _, value = line.partition("=")
-        if name.strip() == "GEMINI_API_KEY" and value.strip():
-            return value.strip()
-    raise SystemExit(f"GEMINI_API_KEY is missing or empty in {KEY_FILE}")
 
 
 def find_project(path):
@@ -75,11 +64,14 @@ def run_command(command, values):
 
 
 def chat(path):
-    from agent.llm import Model  # loaded here so fixed commands never touch the AI
+    from agent.llm import create_model
 
     repo = find_project(path)
-    model = Model(load_key(), TOOLS)
-    print(f"nod is ready in {repo}. Type 'exit' to quit.")
+    try:
+        model = create_model(TOOLS)
+    except ValueError as error:  # missing key or a wrong setting
+        raise SystemExit(str(error)) from error
+    print(f"nod is ready in {repo}, using {model.name}. Type 'exit' to quit.")
 
     while True:
         try:

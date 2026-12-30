@@ -5,6 +5,7 @@ import re
 import tokenize
 
 from agent.checks import is_env_file, run, secret_kinds
+from agent.llm import model_name, write_message
 from agent.safety import approve
 
 MAX_CHARS = 3000
@@ -105,13 +106,10 @@ def add_prefix(message, files):
 def suggest(repo, files):
     """Shows what would be sent, and returns the message the model writes."""
     summary = "\n".join(line for name in files for line in describe(repo, name))[:MAX_CHARS]
-    if not approve(f"\nThis will be sent to Gemini:\n\n{summary}\n\nSend it?"):
+    if not approve(f"\nThis will be sent to {model_name()}:\n\n{summary}\n\nSend it?"):
         raise ValueError('Nothing was sent. Write your own: nod commit "message"')
-    from agent.cli import load_key  # imported here: cli imports the tools
-    from agent.llm import write_message
-
-    reply = write_message(load_key(), summary).strip().split("\n")[0]
+    reply = write_message(summary).strip().split("\n")[0]
     message = reply.strip(" \"'`")[:72]
     if not message:
-        raise ValueError("Gemini returned an empty message.")
+        raise ValueError("The model returned an empty message.")
     return message

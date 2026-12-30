@@ -6,7 +6,7 @@ A terminal helper for git work. Talk to it in English or Hinglish, for example "
 - macOS
 - Python 3.15 or newer
 - git and [uv](https://docs.astral.sh/uv/)
-- A Gemini API key (only for chat and AI features)
+- An API key for Gemini, Claude or OpenAI (only for chat and AI features)
 
 ## Install
 ```
@@ -16,11 +16,15 @@ uv tool update-shell
 ```
 Open a new terminal afterwards.
 
-Put your key in `~/.config/github-agent/env`:
-```
-GEMINI_API_KEY=your-key
-```
-Then run `chmod 600 ~/.config/github-agent/env`.
+Put your settings in `~/.config/github-agent/env`, using `env.example` as the guide. Then run `chmod 600 ~/.config/github-agent/env`.
+
+To switch models, change the `MODEL_PROVIDER` line:
+
+| Value | Key needed | Default model |
+|---|---|---|
+| `gemini` | `GEMINI_API_KEY` | `gemini-3.5-flash-lite` |
+| `claude` | `ANTHROPIC_API_KEY` | `claude-haiku-5-5` |
+| `openai` | `OPENAI_API_KEY` | `gpt-6-luna` |
 
 ## Use
 Run these inside a git project.
@@ -48,9 +52,9 @@ In chat you can also ask why lint or tests failed.
 - Pushing straight to `main`, `master` or `develop` shows a warning.
 - There is no force push.
 
-## What goes to Gemini
+## What goes to the model you chose
 - What you type in chat, and results such as branch names, file names and git messages.
 - **When you ask why something failed:** the error and nearby code lines, shown to you first.
 - **For a generated commit message:** file names, function names and comments, shown to you first.
 
-`nod status`, `check`, `branch`, `connect`, `pull`, `push` and `commit "message"` do not use Gemini.
+`nod status`, `check`, `branch`, `connect`, `pull`, `push` and `commit "message"` do not use any model.

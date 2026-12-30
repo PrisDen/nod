@@ -2,6 +2,7 @@
 from pathlib import Path
 
 from agent.checks import PROBLEMS, is_env_file, run, secret_kinds
+from agent.llm import model_name
 from agent.safety import result
 
 AROUND = 5        # lines shown each side of the failing line
@@ -53,7 +54,7 @@ def explain_question(repo, args):
     if not PROBLEMS:
         raise ValueError("No failure details yet. Run the checks first.")
     approved[:] = [build(repo)]
-    return f"\nThis will be sent to Gemini:\n\n{approved[0]}\n\nSend it?"
+    return f"\nThis will be sent to {model_name()}:\n\n{approved[0]}\n\nSend it?"
 
 
 def explain_failure(repo):
